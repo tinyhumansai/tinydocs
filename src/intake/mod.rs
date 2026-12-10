@@ -384,14 +384,11 @@ fn extract_pdf(bytes: &[u8], spec: &ExtractDocumentSpec) -> Result<ExtractedDocu
     if !bytes.starts_with(b"%PDF-") {
         return Err(Error::invalid_input("bytes", "missing PDF signature"));
     }
-    let document = pdf_extract::Document::load_mem(bytes).map_err(failed)?;
+    let document = crate::pdf::load(bytes)?;
     if document.is_encrypted() || document.trailer.has(b"Encrypt") {
         return Err(Error::extraction_failed("encrypted PDF is not supported"));
     }
     let pages = document.get_pages();
-    if pages.len() > crate::pdf::MAX_DOCUMENT_PAGES {
-        return Err(Error::extraction_failed("PDF page limit exceeded"));
-    }
     let mut result = ExtractedDocument {
         format: DocumentFormat::Pdf,
         section_count: u32::try_from(pages.len()).map_err(failed)?,
