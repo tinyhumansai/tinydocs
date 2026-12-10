@@ -389,7 +389,7 @@ fn extract_pdf(bytes: &[u8], spec: &ExtractDocumentSpec) -> Result<ExtractedDocu
         return Err(Error::extraction_failed("encrypted PDF is not supported"));
     }
     let pages = document.get_pages();
-    if pages.len() > 4096 {
+    if pages.len() > crate::pdf::MAX_DOCUMENT_PAGES {
         return Err(Error::extraction_failed("PDF page limit exceeded"));
     }
     let mut result = ExtractedDocument {

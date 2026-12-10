@@ -30,6 +30,13 @@ use crate::{Error, Result};
 /// unbounded input cannot become an unbounded allocation by default.
 pub const MAX_DOCUMENT_BYTES: usize = 64 * 1024 * 1024;
 
+/// Maximum number of pages a document may declare before any page is read.
+///
+/// Page content is decoded one page at a time after the document is parsed, so
+/// the page count is checked first and an oversized page tree is refused before
+/// any of its pages are decoded.
+pub const MAX_DOCUMENT_PAGES: usize = 4096;
+
 /// Extract the text layer of the PDF in `bytes`.
 ///
 /// Returns the document's text with the library's own layout decisions intact —
