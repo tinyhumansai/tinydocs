@@ -51,7 +51,8 @@ pub const MAX_DOCUMENT_PAGES: usize = 4096;
 /// - [`Error::InvalidInput`] if `bytes` is empty, exceeds
 ///   [`MAX_DOCUMENT_BYTES`], or does not begin with the `%PDF-` signature.
 /// - [`Error::ExtractionFailed`] if the document cannot be parsed — damaged,
-///   encrypted, or otherwise unreadable.
+///   encrypted, or otherwise unreadable — or declares more than
+///   [`MAX_DOCUMENT_PAGES`] pages.
 ///
 /// A document that parses cleanly but carries no text layer, such as a scan, is
 /// **not** an error: it yields an empty string.
@@ -87,8 +88,35 @@ pub fn extract_text(bytes: &[u8]) -> Result<String> {
         ));
     }
 
-    pdf_extract::extract_text_from_mem(bytes)
-        .map_err(|err| Error::extraction_failed(&err.to_string()))
+    let document = readable(bytes)?;
+    let mut text = String::new();
+    pdf_extract::output_doc(&document, &mut pdf_extract::PlainTextOutput::new(&mut text))
+        .map_err(failed)?;
+    Ok(text)
+}
+
+/// Parse `bytes`, refusing a page tree larger than [`MAX_DOCUMENT_PAGES`]
+/// before any page content is decoded.
+pub(crate) fn load(bytes: &[u8]) -> Result<pdf_extract::Document> {
+    let document = pdf_extract::Document::load_mem(bytes).map_err(failed)?;
+    if document.get_pages().len() > MAX_DOCUMENT_PAGES {
+        return Err(Error::extraction_failed("PDF page limit exceeded"));
+    }
+    Ok(document)
+}
+
+/// [`load`], then apply the empty-password decryption `pdf-extract` applies
+/// to documents that are encrypted but readable without a password.
+pub(crate) fn readable(bytes: &[u8]) -> Result<pdf_extract::Document> {
+    let mut document = load(bytes)?;
+    if document.is_encrypted() {
+        document.decrypt("").map_err(failed)?;
+    }
+    Ok(document)
+}
+
+fn failed(error: impl std::fmt::Display) -> Error {
+    Error::extraction_failed(&error.to_string())
 }
 
 #[cfg(test)]
