@@ -13,7 +13,9 @@ member declares more than 8 MiB and their aggregate declared expansion is at
 most 64 MiB. Encrypted members are skipped rather than refused, so a deck with
 encrypted notes still yields its slides. Spreadsheet ranges are checked
 with a sparse scan before allocating a dense grid of at most one million
-cells. An entirely empty or scanned document returns `ExtractionFailed`.
+cells. A PDF declaring more than 4,096 pages (`pdf::MAX_DOCUMENT_PAGES`) is
+refused before any page is decoded. An entirely empty or scanned document
+returns `ExtractionFailed`.
 
 The TinyBus `ConvertMarkdown(format, StreamRef)` member executes this converter
 inside the compiled module and returns an `OutputRef`. Download with

@@ -1,7 +1,7 @@
 //! A PDF's text layer, page by page.
 
 use super::unreadable;
-use crate::Result;
+use crate::{Error, Result};
 
 /// Extracts a PDF's text layer, one string per page, any of which may be
 /// empty.
@@ -12,11 +12,28 @@ use crate::Result;
 pub(super) fn extract(bytes: &[u8]) -> Result<Vec<String>> {
     // `pdf-extract` panics on some malformed documents rather than erroring.
     // Caught so one bad file is one refused document, not a crashed task.
-    match std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(bytes)) {
+    match std::panic::catch_unwind(|| pages(bytes)) {
         Ok(Ok(pages)) => Ok(pages),
-        Ok(Err(error)) => Err(unreadable(&format!("the PDF could not be read: {error}"))),
+        Ok(Err(Error::ExtractionFailed { detail })) => {
+            Err(unreadable(&format!("the PDF could not be read: {detail}")))
+        }
+        Ok(Err(error)) => Err(error),
         Err(_) => Err(unreadable(
             "the PDF is malformed enough that the parser gave up on it",
         )),
     }
+}
+
+fn pages(bytes: &[u8]) -> Result<Vec<String>> {
+    let document = crate::pdf::readable(bytes)?;
+    let mut pages = Vec::new();
+    for &number in document.get_pages().keys() {
+        let mut text = String::new();
+        let mut output = pdf_extract::PlainTextOutput::new(&mut text);
+        if pdf_extract::output_doc_page(&document, &mut output, number).is_err() {
+            break;
+        }
+        pages.push(text);
+    }
+    Ok(pages)
 }

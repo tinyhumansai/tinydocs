@@ -209,6 +209,15 @@ fn rejects_zip_expansion_and_member_count_limits() {
     );
 }
 #[test]
+fn a_pdf_with_too_many_pages_is_refused() {
+    let pages = vec![("page", false); crate::pdf::MAX_DOCUMENT_PAGES + 1];
+    let bytes = crate::pdf::fixtures::document(&pages, false);
+    match extract(&bytes, &ExtractDocumentSpec::new(DocumentFormat::Pdf)) {
+        Err(Error::ExtractionFailed { detail }) => assert!(detail.contains("page limit")),
+        other => panic!("expected ExtractionFailed, got {other:?}"),
+    }
+}
+#[test]
 fn rejects_encrypted_and_malformed_pdf() {
     let spec = ExtractDocumentSpec::new(DocumentFormat::Pdf);
     assert!(

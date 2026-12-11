@@ -344,6 +344,14 @@ fn a_malformed_pdf_is_an_error_not_a_crash() {
 }
 
 #[test]
+fn a_pdf_with_too_many_pages_is_refused() {
+    let page = "BT /F1 24 Tf 72 720 Td (page) Tj ET";
+    let bytes = pdf_pages(&vec![page; crate::pdf::MAX_DOCUMENT_PAGES + 1]);
+    let reason = refusal("long.pdf", &bytes);
+    assert!(reason.contains("page limit"), "{reason}");
+}
+
+#[test]
 fn a_document_with_no_text_is_an_error_not_an_empty_document() {
     let reason = refusal("blank.docx", &docx(&[&[" "]]));
     assert!(reason.contains("produced no text"), "{reason}");

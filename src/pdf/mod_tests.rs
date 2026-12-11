@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use super::{MAX_DOCUMENT_BYTES, extract_text};
+use super::{MAX_DOCUMENT_BYTES, MAX_DOCUMENT_PAGES, extract_text};
 use crate::Error;
 
 /// Build a valid single-page PDF whose text layer holds `text`.
@@ -91,6 +91,21 @@ fn rejects_an_oversize_document() {
         Err(Error::InvalidInput { field, .. }) => assert_eq!(field, "bytes"),
         other => panic!("expected InvalidInput, got {other:?}"),
     }
+}
+
+#[test]
+fn a_pdf_with_too_many_pages_is_refused() {
+    let bytes = super::fixtures::document(&vec![("page", false); MAX_DOCUMENT_PAGES + 1], false);
+    match extract_text(&bytes) {
+        Err(Error::ExtractionFailed { detail }) => assert!(detail.contains("page limit")),
+        other => panic!("expected ExtractionFailed, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_pdf_at_the_page_limit_is_extracted() {
+    let bytes = super::fixtures::document(&vec![("page", false); MAX_DOCUMENT_PAGES], false);
+    assert!(extract_text(&bytes).unwrap().contains("page"));
 }
 
 #[test]
