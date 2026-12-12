@@ -1715,7 +1715,7 @@ dependencies = [
 
 [[package]]
 name = "tinydocs"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "calamine",
  "docx-rs",
@@ -1731,7 +1731,7 @@ dependencies = [
 
 [[package]]
 name = "tinydocs-bus"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "serde",
  "serde_json",
@@ -1740,7 +1740,7 @@ dependencies = [
 
 [[package]]
 name = "tinydocs-client"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1754,7 +1754,7 @@ dependencies = [
 
 [[package]]
 name = "tinydocs-module"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.3",
